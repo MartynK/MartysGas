@@ -5,7 +5,7 @@
 - `inst/`: Analysis scripts and supporting assets.
 - `inst/function/load_stuff.r`: Common loader that attaches packages, sources `R/`, and loads saved data.
 - `inst/iter*.r`: Chronological modeling iterations and experiments.
-- `inst/extdata/`: Raw input data (gas readings, weather data).
+- `inst/extdata/`: Raw input data (gas readings, weather data). `gaz.xlsx` has a free-text remark column, `Megjegyzes`, since 2026-12-21 (yearly official readings are marked there).
 - `data/`: Processed `.RData` objects saved for reuse.
 - `tests/`: `testthat` tests (`tests/testthat/` + `tests/testthat.R`).
 - `vignettes/`: Package documentation.
