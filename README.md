@@ -72,6 +72,17 @@ Daily weather data comes from the [Meteostat](https://meteostat.net/) API via Ra
 
 Gas meter readings are manually entered in `inst/extdata/gaz.xlsx`.
 
+## Heating season log
+
+When the gas heating was switched on each season, so that the readings either
+side of the date can be read as hot water and cooking only, or as heating. The
+pipeline does not read this table; it is a record for whoever interprets the
+rates.
+
+| Season | Gas heating switched on | Reading just before |
+|---|---|---|
+| 2026/27 | 2026-10-03, about 07:50 | 11 626.17 m3 at 07:48; 0.65 m3/day since 2026-09-23, hot water and cooking only |
+
 ## Reports
 
 Quarto reports are generated from `inst/Report_heatneed/report.qmd`, which includes child documents for the preamble and analysis sections. The report runs `merge_transform_weather()` in its setup chunk and saves a workspace snapshot on completion.
