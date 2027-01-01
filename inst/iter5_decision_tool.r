@@ -451,10 +451,11 @@ dat_forecast <- data.frame(
 )
 
 # Convert day_in_year to actual Date using lubridate
+# (as.Date() also accepts zero rows: a new year without a reading)
 dat_burndown <- dat_burndown %>%
   mutate(
-    plot_date = make_date(current_year, 1, 1) +
-      days(day_in_year - 1)
+    plot_date = as.Date(day_in_year - 1,
+                        origin = make_date(current_year, 1, 1))
   )
 
 dat_forecast <- dat_forecast %>%
