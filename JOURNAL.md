@@ -26,3 +26,13 @@
 - **iter5 stops on 1 January** ("'from' must be a finite number"): the fitted SD of cumulative heat is 0 on day 1, so z is infinite. iter1 to iter4 ran. It stays broken until a reading is logged on 2 January or later, and the efficiency ratio (this year's gas over this year's heat) means little for the first weeks. `data/decision_snapshot.Rdata` is still that of 2026-12-29. Not fixed.
 - **2025 is counted more than once** in `obs_days_complete`: 892 rows for 365 days, so its yearly heat reads 4371 degree days instead of 3047. Already so in the commit of 2026-12-29; it raises the mean and widens the band used by the forecast. Cause not traced, not fixed.
 - Stand-in for the 2027 forecast, outside the model (one row per day, 2026 efficiency of 0.513 m3 per degree day, 0.4 m3 a day for hot water, weather of the last ten years): 1713 m3 (95 % range 1487 to 1939), 44 % chance of exceeding 1729.
+
+### Same day: both faults fixed on his word ("Fix both")
+
+- **Duplicates.** Cause: the weather exports write dates in two text formats, and `merge_transform_weather()` de-duplicated before converting them, so 81 days of 2025 came through twice and later joins multiplied them to 892 rows. Dates are now converted first. The effect was larger than one year: the correlation between the first days of January and the year total falls from 0.66 to about 0.2, and the spread at day 60 from 255 to 128 degree days (125 observed). Forecasts made in 2026 after the 2025 data came in carried this.
+- **1 January crash.** The SD spline now has its left knot at day 0 (iter3). For the first 30 days the observed mean and SD replace the fitted ones, which are loose at the edge.
+- **Efficiency in January** (iter5). This year's ratio means nothing on day 1, so it starts from last year's and moves to this year's by day 60 (squared weight). From March on the rule is the old one. With no reading in the new year, the forecast starts from an average 1 January instead of failing.
+- Check, in-sample, 31 full years: the 95 % heat band covered the real total in 94 to 100 % of years at nine starting days, bias 13 degree days at most.
+- Check, gas forecast made on 1 January against the actual year: 2022 2253/1976, 2023 2035/1753, 2024 1907/1707, 2025 1968/1642, 2026 1727/1707 m3. **Too high every year, by 20 to 326 m3**: gas per degree day fell from year to year, and the forecast uses the average weather of 31 years while recent ones were milder. Read the January verdict as pessimistic.
+- Result 2027-01-01: need 1762 m3 (1516 to 2007), balance -37 (-283 to 208), DIAL DOWN.
+- Left alone, found on the way: the printed chance of exceeding the quota (70 %) is worked out from the chart's mean, -66 m3, and not from the headline balance, -37, which would give about 62 %.

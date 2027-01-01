@@ -84,7 +84,13 @@ merge_transform_weather <- function(data_dir, gaz_dir, output_file,
   
   # Data transformations
   # Calendar-year basis: year + yday (lubridate handles leap years)
+  #
+  # The export files write the date in two text formats
+  # ("2025-01-01" and "2025-01-01 00:00:00"). Bring them to one
+  # type BEFORE de-duplicating: compared as text they differ, and
+  # 81 days of 2025 used to come through twice (fixed 2027-01-01).
   meteostat_weather <- meteostat_weather %>%
+    mutate(date = as.Date(as_datetime(date))) %>%
     group_by(date) %>%
     slice_tail(n = 1) %>%
     # omitting superfluous predictors

@@ -159,9 +159,13 @@ for (i in 1:nrow(sds)) {
 }
 
 # Fit a smooth curve through the observed SDs
-# No intercept (-1) because SD should be ~0 at day 0
+# No intercept (-1) because SD should be ~0 at day 0. The left
+# boundary knot has to sit at day 0 for that: left at its default
+# (day 1) it made the SD exactly 0 on Jan 1, hence an infinite
+# z-score and a crash in iter5 (fixed 2027-01-01).
 mod_cum_obs <- lm(
-  sd_obs ~ ns(day_in_year, df = 5) - 1,
+  sd_obs ~ ns(day_in_year, df = 5,
+              Boundary.knots = c(0, 366)) - 1,
   data = sds
 )
 
@@ -174,6 +178,21 @@ fig_cumobs_eff <- capture_plot(
 # Store predicted SD and mean alongside observed
 sds$sd_pred   <- predict(mod_cum_obs)
 sds$mean_pred <- predict(mod_cum, newdata = sds)
+
+# January: use the observed mean and SD themselves. The splines
+# are loose at their left edge (fitted mean 13 against 20 observed
+# on Jan 1), and with an SD of only a few degree-days there that
+# small miss turns an average start into a z-score near 3. By day
+# 30 curve and observation agree, so the handover is seamless.
+EARLY_DAYS <- 30
+sds$mean_obs <- vapply(sds$day_in_year, function(d) {
+  mean(obs_days_complete$tavg_low_cumul[
+    obs_days_complete$day_in_year == d
+  ], na.rm = TRUE)
+}, numeric(1))
+is_early <- sds$day_in_year <= EARLY_DAYS
+sds$mean_pred[is_early] <- sds$mean_obs[is_early]
+sds$sd_pred[is_early]   <- sds$sd_obs[is_early]
 
 
 # ============================================================

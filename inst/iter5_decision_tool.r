@@ -115,6 +115,16 @@ dat_current <- obs_days_complete %>%
   arrange(desc(Date)) %>%
   slice(1)
 
+# No reading in the new year yet: start from an average Jan 1,
+# which makes the forecast the plain long-run one.
+if (nrow(dat_current) == 0) {
+  message("No meter reading in ", current_year,
+          " yet: forecasting from an average January 1.")
+  dat_current <- data.frame(
+    day_in_year = 1, tavg_low_cumul = mean_fun(1), Spent = 0
+  )
+}
+
 cum_heat_now    <- dat_current$tavg_low_cumul
 day_in_year_obs <- dat_current$day_in_year
 
@@ -168,13 +178,39 @@ remaining_heat_upper <- max(remaining_heat_upper, 0)
 # into this ratio -- so the forecast keeps using hot water
 # through the summer when heating need is ~0. Uses the same
 # basis as the iter4 efficiency chart's spent_tavg.
+#
+# In the first weeks of a year that ratio rests on a handful of
+# days (on Jan 1 on none: zero gas over one day of heat). So it
+# starts from LAST year's full-year ratio and moves to this
+# year's, arriving on day 60; from March on the figure is exactly
+# what it was before (2027-01-01). The weight is squared because
+# Spent is metered at 00:00 of a day whose heat is counted in
+# full, which makes the young ratio low by about 1/day.
+EFF_RAMP_DAYS <- 60
+
+dat_prev_end <- obs_days_complete %>%
+  ungroup() %>%
+  filter(year == current_year - 1, !is.na(tavg_low_cumul)) %>%
+  arrange(desc(Date)) %>%
+  slice(1)
+efficiency_prev <- if (nrow(dat_prev_end) == 1) {
+  (dat_prev_end$Spent -
+     HOTWATER_PER_DAY * dat_prev_end$day_in_year) /
+    dat_prev_end$tavg_low_cumul
+} else {
+  # Fallback: historical average ~0.53 m3 per degree*day
+  0.53
+}
+
 if (cum_heat_now > 0 && !is.na(dat_current$Spent)) {
   gas_heating_spent <- dat_current$Spent -
     HOTWATER_PER_DAY * day_in_year_obs
-  efficiency_ratio <- gas_heating_spent / cum_heat_now
+  weight_now <- min(day_in_year_obs / EFF_RAMP_DAYS, 1)^2
+  efficiency_ratio <-
+    weight_now * gas_heating_spent / cum_heat_now +
+    (1 - weight_now) * efficiency_prev
 } else {
-  # Fallback: historical average ~0.53 m3 per degree*day
-  efficiency_ratio <- 0.53
+  efficiency_ratio <- efficiency_prev
 }
 
 # Expected gas need for the rest of the year = heating gas
